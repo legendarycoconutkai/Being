@@ -48,6 +48,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:hackathon_x_project/backend/colour.dart';
+import 'package:hackathon_x_project/page/agent_test_screen.dart';
 import 'package:hackathon_x_project/widget/inventory.dart';
 import 'package:hackathon_x_project/backend/message.dart';
 import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
@@ -643,7 +644,18 @@ class _HomeState extends State<Home> with TickerProviderStateMixin, AutomaticKee
             ),
           )
         ],
-      ) 
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const AgentTestScreen()),
+          );
+        },
+        backgroundColor: Colors.blue,
+        child: const Icon(Icons.psychology, color: Colors.white),
+        tooltip: 'Test Being Agent',
+      ),
     );
   }
 

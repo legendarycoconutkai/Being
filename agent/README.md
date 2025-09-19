@@ -1,6 +1,6 @@
 # Being Buddy Agent 🧠💙
 
-An empathetic AI companion built with Google's Agent Development Kit (ADK) that provides emotional support, conversation tracking, and mood analysis.
+An empathetic AI companion built with Google's Agent Development Kit (ADK) that provides emotional support, conversation tracking, and mood analysis. Now integrated with Flutter app via Flask API.
 
 ## 🏗️ Project Structure
 
@@ -8,19 +8,75 @@ An empathetic AI companion built with Google's Agent Development Kit (ADK) that 
 agent/
 ├── __init__.py                 # Main agent package exports
 ├── agent.py                    # Root agent definition (Being Buddy)
+├── flask_server.py             # Flask API server for Flutter integration
+├── requirements.txt            # Python dependencies
 ├── .env                        # Environment variables (API keys)
 ├── subagent/                   # Sub-agent implementations
 │   ├── __init__.py            # Sub-agent exports
-│   ├── journal_agent.py       # Conversation journaling & summarization
-│   └── mode_agent.py          # Sentiment analysis & mood tracking
+│   ├── journal_agent.py       # Conversation journaling & EventDetail JSON
+│   └── mood_agent.py          # Sentiment analysis & emoji selection
 └── README.md                  # This file
+```
+
+## 🚀 Quick Start
+
+### 1. Install Dependencies
+```bash
+cd agent
+pip install -r requirements.txt
+```
+
+### 2. Configure Environment
+```bash
+# Copy and edit environment file
+cp .env.example .env
+# Add your GOOGLE_API_KEY if using Gemini (optional with Ollama)
+```
+
+### 3. Start Ollama (for free local models)
+```bash
+ollama pull llama3.2
+ollama serve
+```
+
+### 4. Start FastAPI Server
+```bash
+python fastapi_server.py
+# Server runs on http://localhost:8000
+# API docs available at http://localhost:8000/docs
+```
+
+### 5. Test Integration
+```bash
+curl -X POST http://localhost:8000/analyze_conversation \
+  -H "Content-Type: application/json" \
+  -d '{"conversation": "I had a great day today!", "user_id": "test_user"}'
+```
+
+## 📱 Flutter Integration
+
+The FastAPI server provides these endpoints for the Flutter app:
+
+- `GET /health` - Health check
+- `GET /docs` - Interactive API documentation
+- `POST /analyze_conversation` - Analyze chat and return EventDetail JSON
+- `GET /test/{user_id}` - Test agent functionality
+
+### EventDetail Response Format
+```json
+{
+  "title": "Happy Day",
+  "description": "I had a wonderful day reflecting on positive experiences...",
+  "emoji_path": "assets/images/goodmood.png",
+  "timestamp": "2024-01-01T12:00:00.000Z"
+}
 ```
 
 ## 🤖 Agent Architecture
 
 ### Root Agent: Being Buddy
 - **Name**: `being_buddy_agent`
-- **Model**: `gemini-2.0-flash`
+- **Model**: `ollama://llama3.2` (free local model) or `gemini-2.0-flash` (paid API)
 - **Role**: Empathetic conversational companion and task orchestrator
 - **Capabilities**: 
   - Provides emotional support and validation
@@ -30,6 +86,7 @@ agent/
 ### Sub-Agents
 
 #### 1. Journal Agent (`journal_agent`)
+- **Model**: `ollama://llama3.2` (default) or configurable
 - **Purpose**: Conversation summarization and diary management
 - **Tools**:
   - `summarize_text()`: Creates 1-2 sentence summaries of conversations
@@ -37,6 +94,7 @@ agent/
 - **Storage**: In-memory dictionary (MVP - can be replaced with database)
 
 #### 2. Mode Agent (`mode_agent`) 
+- **Model**: `ollama://llama3.2` (default) or configurable
 - **Purpose**: Sentiment analysis and mood timeline tracking
 - **Tools**:
   - `analyze_sentiment()`: Analyzes emotional content and assigns scores (-1 to 1)
@@ -51,7 +109,51 @@ agent/
 ### System Requirements
 - Python 3.9+
 - Google ADK (Agent Development Kit)
-- Google AI Studio API key or Vertex AI access
+- **Option 1**: Google AI Studio API key (paid) OR
+- **Option 2**: Ollama (free local models) - **Recommended for development**
+
+### Ollama Setup (Free Option - Recommended)
+
+**Why Ollama?** Run models locally for free during development, no API costs!
+
+1. **Install Ollama**:
+   - Download from [ollama.ai](https://ollama.ai)
+   - Or via command line:
+   ```bash
+   # Windows (PowerShell as Administrator)
+   winget install Ollama.Ollama
+   
+   # macOS
+   brew install ollama
+   
+   # Linux
+   curl -fsSL https://ollama.ai/install.sh | sh
+   ```
+
+2. **Download a model** (we recommend Llama 3.2 for good performance):
+   ```bash
+   # Download Llama 3.2 (3B parameters - good balance of speed/quality)
+   ollama pull llama3.2
+   
+   # Alternative: Smaller/faster model
+   ollama pull llama3.2:1b
+   
+   # Alternative: Larger/better model (if you have good hardware)
+   ollama pull llama3.1:8b
+   ```
+
+3. **Start Ollama service**:
+   ```bash
+   ollama serve
+   ```
+   Keep this running in a separate terminal.
+
+4. **Verify installation**:
+   ```bash
+   ollama list  # Should show your downloaded models
+   ```
+
+### Google AI Studio Setup (Paid Option)
 
 ### Virtual Environment Setup (Recommended)
 
@@ -90,6 +192,16 @@ pip install google-adk
 ```
 
 ### Environment Setup
+
+**For Ollama (Free - Default Setup)**:
+The agent is configured to use `LiteLlm(model="openai/llama3.2")` with these environment variables:
+```env
+OPENAI_API_BASE=http://localhost:11434/v1
+OPENAI_API_KEY=anything
+```
+No additional setup needed if Ollama is running!
+
+**For Google AI Studio (Paid)**:
 1. Create a `.env` file in the agent directory with your API credentials:
 ```env
 GOOGLE_GENAI_USE_VERTEXAI=FALSE
@@ -97,10 +209,16 @@ GOOGLE_API_KEY=your_google_api_key_here
 ```
 
 2. Get an API key from [Google AI Studio](https://aistudio.google.com/apikey)
+3. Update agent models in `agent.py` and subagent files to use `"gemini-2.0-flash"` instead of `"ollama://llama3.2"`
 
 ## 🚀 How to Start
 
 ### Prerequisites
+**For Ollama**: Make sure Ollama is running in a separate terminal:
+```bash
+ollama serve
+```
+
 Make sure your virtual environment is activated before running any commands:
 ```bash
 # Windows PowerShell
@@ -214,6 +332,29 @@ Edit `subagent/journal_agent.py`:
 summary = s if len(s) <= 240 else s[:237] + "..."  # Adjust character limit
 ```
 
+#### Switch Between Ollama and Google AI Studio
+To switch from Ollama to Google AI Studio (or vice versa), update the `model` parameter in:
+- `agent.py` (root_agent)
+- `subagent/journal_agent.py` (journal_agent)  
+- `subagent/mode_agent.py` (mode_agent)
+
+**For Ollama (free)**:
+```python
+model=LiteLlm(model="openai/llama3.2")
+```
+
+**For Google AI Studio (paid)**:
+```python
+model="gemini-2.0-flash"
+```
+
+**Available Ollama Models** (download with `ollama pull <model>`):
+- `llama3.2:1b` - Fastest, smallest (1B parameters)
+- `llama3.2` - Balanced (3B parameters) - **Recommended**
+- `llama3.1:8b` - Better quality, slower (8B parameters)
+- `codellama` - Good for technical discussions
+- `phi3` - Microsoft's efficient model
+
 #### Update System Prompts
 Modify the `instruction` field in `agent.py` to change Being Buddy's behavior.
 
@@ -228,21 +369,32 @@ Modify the `instruction` field in `agent.py` to change Being Buddy's behavior.
 
 ### Common Issues
 
-1. **Virtual Environment Issues**: 
+1. **Ollama Issues**:
+   - Make sure Ollama is running: `ollama serve` in a separate terminal
+   - Verify model is downloaded: `ollama list`
+   - If model not found, download it: `ollama pull llama3.2`
+
+2. **Virtual Environment Issues**: 
    - Make sure virtual environment is activated (prompt should show `(.venv)`)
    - If packages not found, reinstall with `pip install google-adk`
    - To deactivate virtual environment: `deactivate`
 
-2. **Import Errors**: Ensure you're running from the correct directory and all files are present
+3. **Import Errors**: Ensure you're running from the correct directory and all files are present
 
-3. **API Key Issues**: Verify your `.env` file is configured correctly
+4. **API Key Issues**: Verify your `.env` file is configured correctly (only needed for Google AI Studio)
 
-4. **Agent Not Found**: Make sure you're running `adk run agent` from the Being project root
+5. **Agent Not Found**: Make sure you're running `adk run agent` from the Being project root
 
 ### Debug Commands
 ```bash
 # Check if agent loads correctly
 python -c "from agent import root_agent; print('Success!')"
+
+# Check Ollama connection
+ollama list
+
+# Test a model directly
+ollama run llama3.2 "Hello, how are you?"
 
 # View agent configuration
 adk web --debug
